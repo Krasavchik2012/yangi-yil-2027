@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>2027 — Yangi yil muborak!</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:Georgia,serif}
+canvas{width:100%;height:100%;display:block}
+#m{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{border:0;border-radius:24px;padding:11px 14px;font:14px Georgia,serif;background:#c8243f;color:#fff}
+</style></head><body>
+<canvas id="c" aria-label="Quyosh botishi, sanoq, mushakbozlik va 2027-yil tongi"></canvas>
+<div id="m"><button id="b">▶ Boshlash</button></div>
+<audio id="a" loop preload="auto"></audio>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),R=Math.random;
+let s;function size(){const r=devicePixelRatio||1;c.width=innerWidth*r;c.height=innerHeight*r;s=Math.min(c.width/360,c.height/640);}
+const WD=['yangi yil','baxt','omad','do‘stlik','sevinch','sog‘lik','orzu','2027','sinfdoshlar','mehr'];
+const mask=document.createElement('canvas');let Q=[];
+function build(){const h=Math.max(8,Math.round(6.2*s));mask.width=c.width+300;mask.height=c.height;
+  const m=mask.getContext('2d');m.fillStyle='#ffffff70';m.fillRect(0,0,mask.width,mask.height);
+  m.fillStyle='#fff';m.font=`bold ${h}px sans-serif`;m.textBaseline='top';
+  for(let y=0,k=0;y<mask.height;y+=h*.92)for(let X=-(k*37%90);X<mask.width;k++){const w=WD[k%WD.length];m.fillText(w,X,y);X+=m.measureText(w).width+h*.25;}}
+onresize=()=>{size();build();};onresize();
+const sm=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+const dot=(x,y,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill();};
+function text(t,y,size,col,a){if(a<=0)return;if(size<80){Q.push([t,y,size,col,a]);return;}g.globalAlpha=a;g.fillStyle=col;g.font=`italic bold ${size}px Georgia,serif`;g.textAlign='center';g.shadowColor='#000';g.shadowBlur=8;g.fillText(t,180,y,340);g.shadowBlur=0;g.globalAlpha=1;}
+// 2027 uchun uchqunlar
+const o=document.createElement('canvas');o.width=360;o.height=160;const x=o.getContext('2d',{willReadFrequently:true});
+x.font='italic bold 130px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText('2027',180,80,340);
+const D=x.getImageData(0,0,360,160).data,P=[];
+for(let j=0;j<160;j+=4)for(let i=0;i<360;i+=4)if(D[(j*360+i)*4+3]>150)P.push([i,j+150,R()*7,R()]);
+const stars=Array.from({length:120},()=>[R()*360,R()*400,R()*1.3+.3,R()*7]);
+let sparks=[];
+function burst(){const X=40+R()*280,Y=70+R()*250,h=R()*360;
+  for(let i=0;i<80;i++){const a=R()*7,v=20+R()*90;sparks.push([X,Y,Math.cos(a)*v,Math.sin(a)*v,1+R(),h]);}}
+function sky(top,low,a){g.globalAlpha=a;const l=g.createLinearGradient(0,0,0,450);l.addColorStop(0,top);l.addColorStop(1,low);g.fillStyle=l;g.fillRect(-600,-600,1560,1055);g.globalAlpha=1;}
+function friends(){ // sinfdoshlar soyasi
+  g.fillStyle=g.strokeStyle='#0b0818';g.beginPath();g.moveTo(-600,560);g.quadraticCurveTo(180,500,960,560);g.lineTo(960,1400);g.lineTo(-600,1400);g.fill();
+  [62,104,148,196,240,290].forEach((X,i)=>{const h=[48,60,52,64,50,56][i],y=538-Math.abs(X-180)*-.04;
+    dot(X,y-h,9,'#0b0818');g.beginPath();g.roundRect(X-11,y-h+9,22,h,10);g.fill();
+    g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(X-8,y-h+20);g.lineTo(X-20,y-h+2+Math.sin(performance.now()/300+i)*7);g.stroke();});
+}
+function sea(sunY,col){
+  g.fillStyle=col;g.fillRect(-600,450,1560,200);
+  if(sunY<450)for(let i=0;i<22;i++){const w=(70-i*2)*(.6+.4*Math.sin(performance.now()/250+i));g.fillStyle='#ffd98a88';g.fillRect(180-w/2,453+i*5,w,2);}
+}
+let start=0,last=0,next=0;
+const END=104;
+function frame(now){
+  requestAnimationFrame(frame);
+  const T=now/1000,t=start?(now-start)/1000%END:0,dt=Math.min(.05,T-last);last=T;
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);
+  g.setTransform(s,0,0,s,(c.width-360*s)/2,(c.height-640*s)/2);
+  const night=sm((t-7)/4)*(1-sm((t-36)/6)),dawn=sm((t-36)/10);
+  const winter=sm((t-55)/3);
+  sky('#3b1f5c','#ff7a45',1);sky('#020516','#14234d',night);sky('#5a9be0','#ffd2a1',dawn);
+  for(const p of stars){g.globalAlpha=Math.max(night,winter)*(.5+.5*Math.sin(T*2+p[3]));dot(p[0],p[1],p[2],'#fff');}g.globalAlpha=1;
+  sky('#050a24','#27407a',winter);
+  const sunY=t<36?330+sm((t-3)/7)*170:500-sm((t-37)/10)*190;
+  g.shadowColor='#ffb347';g.shadowBlur=40;g.globalAlpha=1-winter;dot(180,sunY,46,'#ffe1a3');g.globalAlpha=1;g.shadowBlur=0;
+  sea(winter>.5?999:sunY,winter>.5?'#dbe8ff':dawn>.5?'#4d6fa8':night>.5?'#070d24':'#5a2a52');
+  if(t>12&&t<15){const n=15-t|0;text(String(n+1),270-(t%1)*30,150,'#ffd34d',1-t%1);}
+  if((t>15&&t<34||t>86&&t<101)&&T>next){burst();next=T+.45;}
+  text('2026 yil, xayr!',150,36,'#fff',t<10?sm(t)*(1-sm(t-9)):0);
+  text('Yangi yil muborak!',120,36,'#fff',sm(t-22)*(1-sm(t-33)));
+  const a=sm(t-44)*(1-sm(t-55));
+  text('2027',190,110,'#fff',a);text('Aziz sinfdoshlar,',90,30,'#fff',a);
+  text('orzularingiz ushalsin!',240,28,'#fff',a*sm(t-47));
+  // 56-72: archa
+  if(t>56&&t<72){const b=sm(t-56)*(1-sm(t-71));g.globalAlpha=b;g.fillStyle='#8a5a33';g.fillRect(168,450,24,45);
+    [[210,330,70],[270,400,95],[330,460,125]].forEach(([top,bot,w],i)=>{if(t<57+i)return;g.fillStyle='#1fae68';g.beginPath();g.moveTo(180,top);g.lineTo(180+w,bot);g.lineTo(180-w,bot);g.fill();});
+    for(let i=0;i<30;i++){if(t<60+i*.2)break;const v=i/30;dot(180+Math.sin(i*2.4)*(10+v*100),240+v*205,6,['#ffd34d','#ff4f6d','#6fd3ff','#fff'][(i+(T*2|0))%4]);}
+    g.globalAlpha=1;text('★',218,56,'#ffd34d',b*sm(t-66));
+    text('Archamiz yondi ✨',110,32,'#fff',b);text('Har bir chiroq — bitta orzu',145,20,'#ffd34d',b*sm(t-61));}
+  // 72-86: sovg‘alar va tilaklar
+  if(t>72&&t<86){const b=sm(t-72)*(1-sm(t-85));g.globalAlpha=b;
+    [['#e0334f',80],['#3f86ff',180],['#a855e8',280]].forEach(([col,X],i)=>{const j=Math.abs(Math.sin(T*3+i))*34;g.fillStyle=col;g.fillRect(X-36,400-j,72,68);g.fillStyle='#ffd34d';g.fillRect(X-6,400-j,12,68);g.fillRect(X-40,392-j,80,13);dot(X-10,384-j,9,'#ffd34d');dot(X+10,384-j,9,'#ffd34d');});g.globalAlpha=1;
+    const W=['Sog‘lik va baxt','A’lo baholar','Mustahkam do‘stlik','Orzular ushalishi'],k=Math.min(3,(t-72)/3.5|0),q=(t-72)%3.5;
+    text('Sizlarga tilayman:',120,26,'#fff',b);text(W[k],180,34,'#ffd34d',b*sm(q*2)*(1-sm((q-3)*2)));}
+  // 86-104: katta yakun
+  if(t>86){const b=sm(t-86)*(1-sm(t-102.5)),beat=1+Math.max(0,Math.sin(T*5.5))**8*.08;g.globalAlpha=b;g.fillStyle='#ff2f6e';g.beginPath();
+    for(let i=0;i<=80;i++){const q=i/80*6.283;g.lineTo(180+16*Math.sin(q)**3*7*beat,330-(13*Math.cos(q)-5*Math.cos(2*q)-2*Math.cos(3*q)-Math.cos(4*q))*7*beat);}
+    g.fill();g.globalAlpha=1;
+    text('Yangi yil muborak!',110,36,'#fff',b);text('Sinfimiz doim ahil bo‘lsin',150,22,'#ffd34d',b*sm(t-90));text('2027',330,44,'#fff',b*sm(t-93));text('by krasavchik2012',570,18,'#ffd34d',sm(t-96));}
+  friends();
+  const M=g.getTransform();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='destination-in';
+  g.drawImage(mask,-((T*14*s)%300),0);g.globalCompositeOperation='source-over';g.setTransform(M);
+  sparks=sparks.filter(p=>(p[4]-=dt)>0);
+  for(const p of sparks){p[0]+=p[2]*dt;p[1]+=p[3]*dt;p[3]+=40*dt;g.globalAlpha=Math.min(1,p[4]);
+    g.fillStyle=`hsl(${p[5]} 100% 72%)`;g.font='bold 7px sans-serif';g.fillText(WD[(p[5]|0)%WD.length],p[0],p[1]);}
+  g.globalAlpha=1;
+  if(t>19&&t<39){const e=sm((t-19)/3),f=sm((t-33)/6);
+    for(const p of P){const X=180+(p[0]-180)*e,Y=230+(p[1]-230)*e+f*f*(120+p[3]*260);g.globalAlpha=1-f;g.fillStyle=p[3]>.8?'#fff':'#ffc94d';g.font='bold 6px sans-serif';g.textAlign='center';g.fillText(WD[(p[2]*9|0)%WD.length],X,Y);}
+    g.globalAlpha=1;}
+  if(t>54)for(let i=0;i<90;i++)dot((i*97.3+Math.sin(T+i)*14)%360,(i*53.7+T*(20+i%30))%640,1+i%3*.6,'#ffffffcc');
+  const q=Q;Q=[];for(const v of q){const [t,y,z,col,a]=v;g.globalAlpha=a;g.fillStyle=col;g.font=`italic bold ${z}px Georgia,serif`;g.textAlign='center';g.shadowColor='#000';g.shadowBlur=8;g.fillText(t,180,y,340);}
+  g.shadowBlur=0;g.globalAlpha=1;
+}
+requestAnimationFrame(frame);
+const song=document.getElementById('a'),b=document.getElementById('b');
+// o‘zimizning qo‘ng‘iroqli kuy (WAV shu yerda yasaladi)
+(()=>{const r=11025,N=[72,76,79,76,81,79,76,72,74,77,81,77,79,76,72,67],st=.4,len=Math.round(N.length*st*r),d=new DataView(new ArrayBuffer(44+len*2));
+const w=(o,t)=>[...t].forEach((ch,i)=>d.setUint8(o+i,ch.charCodeAt(0)));
+w(0,'RIFF');d.setUint32(4,36+len*2,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,r,true);d.setUint32(28,r*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,len*2,true);
+for(let i=0;i<len;i++){const t=i/r,q=t%st,f=440*2**((N[(t/st|0)%N.length]-69)/12);d.setInt16(44+i*2,Math.sin(6.283*f*q)*Math.exp(-q*7)*Math.min(1,q*200)*9000,true);}
+song.src=URL.createObjectURL(new Blob([d],{type:'audio/wav'}));})();
+b.onclick=()=>{sparks=[];song.currentTime=0;song.play().then(()=>{start=performance.now();b.textContent='↻ Boshidan';}).catch(()=>{});};
+</script></body></html>
